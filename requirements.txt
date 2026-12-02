@@ -4,4 +4,6 @@ numpy
 pymongo
 certifi
 scikit-learn
+pyyaml
+scipy
 ## -e .
