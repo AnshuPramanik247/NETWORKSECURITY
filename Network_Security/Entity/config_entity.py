@@ -60,3 +60,27 @@ class DataValidationConfig:
             Training_pipeline.DATA_VALIDATION_DRIFT_REPORT_FILE_NAME,
         )
         self.schema_file_path: str = Training_pipeline.SCHEMA_FILE_PATH
+
+
+class DataTransformationConfig:
+    def __init__(self, training_pipeline_config: trainigPipelineConfig):
+        self.data_transformation_dir: str = os.path.join(
+            training_pipeline_config.artifact_dir,
+            Training_pipeline.DATA_TRANSFORMATION_DIR_NAME,
+        )
+        self.transformed_train_file_path: str = os.path.join(
+            self.data_transformation_dir,
+            Training_pipeline.DATA_TRANSFORMATION_TRANSFORMED_DATA_DIR,
+            Training_pipeline.TRAIN_FILE_NAME.replace("csv", "npy"),
+        )
+        self.transformed_test_file_path: str = os.path.join(
+            self.data_transformation_dir,
+            Training_pipeline.DATA_TRANSFORMATION_TRANSFORMED_DATA_DIR,
+            Training_pipeline.TEST_FILE_NAME.replace("csv", "npy"),
+        )
+        self.transformed_object_file_path: str = os.path.join(
+            self.data_transformation_dir,
+            Training_pipeline.DATA_TRANSFORMATION_TRANSFORMED_OBJECT_DIR,
+            Training_pipeline.PREPROCESSING_OBJECT_FILE_NAME,
+        )
+
