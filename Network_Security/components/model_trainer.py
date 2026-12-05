@@ -1,6 +1,8 @@
 import os
 import sys
 
+import mlflow
+import mlflow.sklearn
 from sklearn.ensemble import (
     AdaBoostClassifier,
     GradientBoostingClassifier,
@@ -11,6 +13,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 from Network_Security.constants.Training_pipeline import (
     MODEL_FILE_NAME,
+    PIPELINE_NAME,
     SAVED_MODEL_DIR,
 )
 from Network_Security.Entity.artifact_entity import (
@@ -41,6 +44,31 @@ class ModelTrainer:
         try:
             self.data_transformation_artifact = data_transformation_artifact
             self.model_trainer_config = model_trainer_config
+        except Exception as e:
+            raise NetworkSecurityException(e, sys) from e
+
+    def track_mlflow(self, best_model, classificationmetric):
+        """Log F1, precision, recall metrics and the trained model to MLflow."""
+        try:
+            tracking_uri = os.getenv("MLFLOW_TRACKING_URI")
+            if tracking_uri:
+                mlflow.set_tracking_uri(tracking_uri)
+
+            mlflow.set_experiment(PIPELINE_NAME)
+
+            with mlflow.start_run():
+                f1_score = classificationmetric.f1_score
+                precision_score = classificationmetric.precision_score
+                recall_score = classificationmetric.recall_score
+
+                mlflow.log_metric("f1_score", f1_score)
+                mlflow.log_metric("precision", precision_score)
+                mlflow.log_metric("recall_score", recall_score)
+                mlflow.sklearn.log_model(
+                    best_model,
+                    name="model",
+                    serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
+                )
         except Exception as e:
             raise NetworkSecurityException(e, sys) from e
 
@@ -132,6 +160,10 @@ class ModelTrainer:
                 os.path.join(SAVED_MODEL_DIR, MODEL_FILE_NAME),
                 obj=network_model,
             )
+
+            # Track the MLflow experiments for train and test metrics
+            self.track_mlflow(best_model, classification_train_metric)
+            self.track_mlflow(best_model, classification_test_metric)
 
             model_trainer_artifact = ModelTrainerArtifact(
                 trained_model_file_path=self.model_trainer_config.trained_model_file_path,

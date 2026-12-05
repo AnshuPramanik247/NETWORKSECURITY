@@ -25,3 +25,8 @@ logs/
 # Pipeline Artifacts
 Artifacts/
 
+# MLflow
+mlruns/
+mlflow.db
+
+

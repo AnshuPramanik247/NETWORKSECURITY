@@ -6,4 +6,5 @@ certifi
 scikit-learn
 pyyaml
 scipy
+mlflow
 ## -e .
