@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Security — Phishing Detection</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --muted: #475569;
+            --border: #cbd5e1;
+            --primary: #0f4c81;
+            --primary-hover: #0a375e;
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --danger-bg: #fee2e2;
+            --danger-text: #991b1b;
+            --focus: #0b57d0;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 2rem 1.25rem;
+        }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-block-end: 2rem;
+            padding-block-end: 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+        h1 { margin: 0; font-size: 1.65rem; }
+        .subtitle { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.95rem; }
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 0.5rem 0.9rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface);
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .nav-link:hover { background: #f1f5f9; }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-block-end: 2rem;
+        }
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+        }
+        .stat-label { font-size: 0.85rem; color: var(--muted); display: block; }
+        .stat-value { font-size: 1.2rem; font-weight: 700; margin-top: 0.25rem; display: block; }
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .badge-ok { background: var(--success-bg); color: var(--success-text); }
+        .badge-warn { background: var(--danger-bg); color: var(--danger-text); }
+        .grid-two {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.5rem;
+        }
+        .card h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+        .card p { margin: 0 0 1.25rem; color: var(--muted); font-size: 0.95rem; }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-block-end: 1.25rem;
+        }
+        label { font-weight: 600; font-size: 0.95rem; }
+        .hint { font-size: 0.85rem; color: var(--muted); }
+        input[type="file"], textarea {
+            font: inherit;
+            font-size: max(1rem, 1em);
+            padding: 0.65rem 0.75rem;
+            border: 1px solid #767676;
+            border-radius: 6px;
+            background: var(--surface);
+            color: var(--text);
+            width: 100%;
+        }
+        textarea {
+            min-height: 180px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.85rem;
+            resize: vertical;
+        }
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+        button {
+            font: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            min-height: 48px;
+            padding: 0.6rem 1.15rem;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        button[type="submit"] {
+            background: var(--primary);
+            color: #ffffff;
+        }
+        button[type="submit"]:hover { background: var(--primary-hover); }
+        button[type="submit"]:disabled { opacity: 0.65; cursor: wait; }
+        button[type="button"] {
+            background: #f1f5f9;
+            color: var(--text);
+            border-color: var(--border);
+        }
+        button[type="button"]:hover { background: #e2e8f0; }
+        :focus-visible {
+            outline: 3px solid var(--focus);
+            outline-offset: 2px;
+        }
+        .result-box {
+            margin-top: 1rem;
+            padding: 0.9rem 1rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            display: none;
+        }
+        .result-box.visible { display: block; }
+        .result-box.legit { background: var(--success-bg); color: var(--success-text); border-color: #86efac; }
+        .result-box.phish { background: var(--danger-bg); color: var(--danger-text); border-color: #fca5a5; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <header>
+            <div>
+                <h1>Network Security Phishing Detection</h1>
+                <p class="subtitle">FastAPI Inference &amp; Training Service</p>
+            </div>
+            <nav class="nav-links" aria-label="API Documentation">
+                <a class="nav-link" href="/docs">Swagger Docs</a>
+                <a class="nav-link" href="/redoc">ReDoc</a>
+                <a class="nav-link" href="/model-info">Model JSON</a>
+                <a class="nav-link" href="/health">Health</a>
+            </nav>
+        </header>
+
+        <section class="status-grid" aria-label="Model Status">
+            <div class="stat-card">
+                <span class="stat-label">Model Status</span>
+                <span class="stat-value">
+                    {% if model_loaded %}
+                        <span class="badge badge-ok">Ready</span>
+                    {% else %}
+                        <span class="badge badge-warn">Not Loaded</span>
+                    {% endif %}
+                </span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Active Classifier</span>
+                <span class="stat-value">{{ model_type or "None" }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Expected Features</span>
+                <span class="stat-value">{{ feature_count }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Latest MLflow F1</span>
+                <span class="stat-value">
+                    {% if mlflow_metrics and mlflow_metrics.f1_score is not none %}
+                        {{ "%.4f"|format(mlflow_metrics.f1_score) }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </span>
+            </div>
+        </section>
+
+        <div class="grid-two">
+            <section class="card" aria-labelledby="batch-heading">
+                <h2 id="batch-heading">Batch Prediction (CSV &amp; Test Data)</h2>
+                <p>Upload a custom CSV file or run batch prediction directly against your latest ingested <code>Test.csv</code> artifact.</p>
+                <form action="/predict" method="POST" enctype="multipart/form-data" aria-labelledby="batch-heading">
+                    <div class="form-group">
+                        <label for="csv-file">Dataset CSV File <span aria-hidden="true">*</span></label>
+                        <input type="file" id="csv-file" name="file" accept=".csv" aria-describedby="csv-help" required>
+                        <span id="csv-help" class="hint">Accepts .csv files (target column "Result" is optional and evaluated if present).</span>
+                    </div>
+                    <button type="submit">Run CSV Batch Prediction</button>
+                </form>
+
+                <hr style="border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0;">
+
+                <form action="/predict/test-data" method="POST" aria-labelledby="testdata-heading">
+                    <div class="form-group">
+                        <label id="testdata-heading">Latest Artifact Test Dataset</label>
+                        <span class="hint">
+                            {% if latest_test_file %}
+                                Detected: <code>{{ latest_test_file }}</code>
+                            {% else %}
+                                No <code>Test.csv</code> found in <code>Artifacts/</code> yet.
+                            {% endif %}
+                        </span>
+                    </div>
+                    <button type="submit" {% if not latest_test_file %}disabled{% endif %}>Predict on Latest Test.csv</button>
+                </form>
+            </section>
+
+            <section class="card" aria-labelledby="single-heading">
+                <h2 id="single-heading">Single Record JSON Tester</h2>
+                <p>Test real-time JSON inference against <code>POST /predict/single</code> using sample payloads or custom feature values.</p>
+                <form id="single-form" aria-labelledby="single-heading">
+                    <div class="form-group">
+                        <label for="json-payload">Feature Payload (JSON) <span aria-hidden="true">*</span></label>
+                        <textarea id="json-payload" name="payload" spellcheck="false" aria-describedby="json-help" required></textarea>
+                        <span id="json-help" class="hint">All 30 features accept integer values in [-1, 0, 1].</span>
+                    </div>
+                    <div class="btn-row">
+                        <button type="submit" id="single-submit">Predict Single Record</button>
+                        <button type="button" id="load-legit">Load Legitimate Sample</button>
+                        <button type="button" id="load-phish">Load Phishing Sample</button>
+                    </div>
+                    <div id="single-result" class="result-box" role="status" aria-live="polite"></div>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const LEGIT_SAMPLE = {
+            having_IP_Address: 1, URL_Length: 0, Shortining_Service: -1, having_At_Symbol: 1,
+            double_slash_redirecting: 1, Prefix_Suffix: -1, having_Sub_Domain: 1, SSLfinal_State: 1,
+            Domain_registeration_length: -1, Favicon: 1, port: 1, HTTPS_token: 1,
+            Request_URL: 1, URL_of_Anchor: 0, Links_in_tags: 0, SFH: -1,
+            Submitting_to_email: 1, Abnormal_URL: 1, Redirect: 0, on_mouseover: -1,
+            RightClick: 1, popUpWidnow: -1, Iframe: 1, age_of_domain: -1,
+            DNSRecord: -1, web_traffic: 0, Page_Rank: -1, Google_Index: 1,
+            Links_pointing_to_page: 1, Statistical_report: 1
+        };
+
+        const PHISH_SAMPLE = {
+            having_IP_Address: -1, URL_Length: 1, Shortining_Service: 1, having_At_Symbol: 1,
+            double_slash_redirecting: -1, Prefix_Suffix: -1, having_Sub_Domain: -1, SSLfinal_State: -1,
+            Domain_registeration_length: -1, Favicon: 1, port: 1, HTTPS_token: -1,
+            Request_URL: 1, URL_of_Anchor: -1, Links_in_tags: 1, SFH: -1,
+            Submitting_to_email: -1, Abnormal_URL: -1, Redirect: 0, on_mouseover: 1,
+            RightClick: 1, popUpWidnow: 1, Iframe: 1, age_of_domain: -1,
+            DNSRecord: -1, web_traffic: -1, Page_Rank: -1, Google_Index: 1,
+            Links_pointing_to_page: 1, Statistical_report: -1
+        };
+
+        const payloadInput = document.getElementById("json-payload");
+        const resultBox = document.getElementById("single-result");
+        const singleForm = document.getElementById("single-form");
+        const submitBtn = document.getElementById("single-submit");
+
+        payloadInput.value = JSON.stringify(LEGIT_SAMPLE, null, 2);
+
+        document.getElementById("load-legit").addEventListener("click", () => {
+            payloadInput.value = JSON.stringify(LEGIT_SAMPLE, null, 2);
+            resultBox.className = "result-box";
+            resultBox.textContent = "";
+        });
+
+        document.getElementById("load-phish").addEventListener("click", () => {
+            payloadInput.value = JSON.stringify(PHISH_SAMPLE, null, 2);
+            resultBox.className = "result-box";
+            resultBox.textContent = "";
+        });
+
+        singleForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            submitBtn.disabled = true;
+            resultBox.className = "result-box visible";
+            resultBox.textContent = "Running prediction...";
+
+            try {
+                const parsed = JSON.parse(payloadInput.value);
+                const response = await fetch("/predict/single", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(parsed)
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.detail || "Prediction request failed");
+                }
+                const prob = data.prediction === 1 ? data.legitimate_probability : data.phishing_probability;
+                const pct = prob !== null && prob !== undefined ? ` (${(prob * 100).toFixed(2)}% confidence)` : "";
+                resultBox.className = `result-box visible ${data.prediction === 1 ? "legit" : "phish"}`;
+                resultBox.textContent = `Prediction: ${data.label} (class ${data.prediction})${pct}`;
+            } catch (err) {
+                resultBox.className = "result-box visible phish";
+                resultBox.textContent = `Error: ${err.message}`;
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

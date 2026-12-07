@@ -160,6 +160,7 @@ class ModelTrainer:
                 os.path.join(SAVED_MODEL_DIR, MODEL_FILE_NAME),
                 obj=network_model,
             )
+            save_object("final_model/model.pkl", obj=best_model)
 
             # Track the MLflow experiments for train and test metrics
             self.track_mlflow(best_model, classification_train_metric)

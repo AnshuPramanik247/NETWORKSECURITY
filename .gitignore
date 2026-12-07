@@ -29,4 +29,8 @@ Artifacts/
 mlruns/
 mlflow.db
 
+# Prediction outputs
+prediction_output/
+
+
 
