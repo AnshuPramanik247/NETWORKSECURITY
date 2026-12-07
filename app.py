@@ -301,11 +301,13 @@ def _execute_training(request: Request) -> TrainResponse:
 
 @app.post("/train", response_model=TrainResponse, tags=["Pipeline"])
 @app.get("/train", response_model=TrainResponse, tags=["Pipeline"])
-async def train_route(request: Request):
+def train_route(request: Request):
     try:
         return _execute_training(request)
     except Exception as e:
-        raise NetworkSecurityException(e, sys)
+        err = NetworkSecurityException(e, sys)
+        logging.error(str(err))
+        raise HTTPException(status_code=500, detail=str(err))
 
 
 @app.post("/predict/single", response_model=SinglePredictionResponse, tags=["Inference"])

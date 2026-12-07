@@ -1,10 +1,17 @@
 from datetime import datetime
+import os
 import sys
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from Network_Security.cloud.s3_syncer import S3Sync
 from Network_Security.components.data_ingestion import DataIngestion
 from Network_Security.components.data_transformation import DataTransformation
 from Network_Security.components.data_validation import DataValidation
 from Network_Security.components.model_trainer import ModelTrainer
+from Network_Security.constants.Training_pipeline import TRAINING_BUCKET_NAME
 from Network_Security.Entity.artifact_entity import (
     DataIngestionArtifact,
     DataTransformationArtifact,
@@ -25,6 +32,7 @@ from Network_Security.logging.logger import logging
 class TrainingPipeline:
     def __init__(self):
         self.training_pipeline_config = trainigPipelineConfig(timestamp=datetime.now())
+        self.s3_sync = S3Sync()
 
     def start_data_ingestion(self) -> DataIngestionArtifact:
         try:
@@ -105,7 +113,33 @@ class TrainingPipeline:
         except Exception as e:
             raise NetworkSecurityException(e, sys) from e
 
-    def run_pipeline(self) -> ModelTrainerArtifact:
+    def sync_artifact_dir_to_s3(self) -> None:
+        """Sync the timestamped pipeline Artifacts folder to S3."""
+        try:
+            aws_bucket_url = (
+                f"s3://{TRAINING_BUCKET_NAME}/artifact/{self.training_pipeline_config.timestamp}"
+            )
+            self.s3_sync.sync_folder_to_s3(
+                folder=self.training_pipeline_config.artifact_dir,
+                aws_bucket_url=aws_bucket_url,
+            )
+        except Exception as e:
+            raise NetworkSecurityException(e, sys) from e
+
+    def sync_saved_model_dir_to_s3(self) -> None:
+        """Sync the final_model directory (model.pkl & preprocessor.pkl) to S3."""
+        try:
+            aws_bucket_url = (
+                f"s3://{TRAINING_BUCKET_NAME}/final_model/{self.training_pipeline_config.timestamp}"
+            )
+            self.s3_sync.sync_folder_to_s3(
+                folder=self.training_pipeline_config.model_dir,
+                aws_bucket_url=aws_bucket_url,
+            )
+        except Exception as e:
+            raise NetworkSecurityException(e, sys) from e
+
+    def run_pipeline(self, sync_to_s3: bool = False) -> ModelTrainerArtifact:
         try:
             data_ingestion_artifact = self.start_data_ingestion()
             data_validation_artifact = self.start_data_validation(
@@ -117,6 +151,11 @@ class TrainingPipeline:
             model_trainer_artifact = self.start_model_trainer(
                 data_transformation_artifact=data_transformation_artifact
             )
+
+            if sync_to_s3 or os.getenv("ENABLE_S3_SYNC", "").lower() == "true":
+                self.sync_artifact_dir_to_s3()
+                self.sync_saved_model_dir_to_s3()
+
             return model_trainer_artifact
         except Exception as e:
             raise NetworkSecurityException(e, sys) from e

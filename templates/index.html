@@ -76,7 +76,7 @@
             padding: 1rem 1.25rem;
         }
         .stat-label { font-size: 0.85rem; color: var(--muted); display: block; }
-        .stat-value { font-size: 1.2rem; font-weight: 700; margin-top: 0.25rem; display: block; }
+        .stat-value { font-size: 1.05rem; font-weight: 700; margin-top: 0.25rem; display: block; overflow-wrap: anywhere; }
         .badge {
             display: inline-block;
             padding: 0.15rem 0.55rem;
@@ -213,6 +213,18 @@
             </div>
         </section>
 
+        <section class="card" aria-labelledby="train-heading" style="margin-block-end: 1.5rem;">
+            <h2 id="train-heading">Model Training Pipeline</h2>
+            <p>Run the full end-to-end pipeline (MongoDB Ingestion &rarr; Data Validation &rarr; Transformation &rarr; GridSearchCV Training &rarr; MLflow &rarr; <code>final_model/</code> &amp; S3 Sync).</p>
+            <form id="train-form" action="/train" method="POST" aria-labelledby="train-heading">
+                <div class="btn-row">
+                    <button type="submit" id="train-submit">Train Model Pipeline</button>
+                    <a class="nav-link" href="/docs#/Pipeline/train_route_train_post">Open in Swagger</a>
+                </div>
+                <div id="train-result" class="result-box" role="status" aria-live="polite"></div>
+            </form>
+        </section>
+
         <div class="grid-two">
             <section class="card" aria-labelledby="batch-heading">
                 <h2 id="batch-heading">Batch Prediction (CSV &amp; Test Data)</h2>
@@ -290,6 +302,37 @@
         const resultBox = document.getElementById("single-result");
         const singleForm = document.getElementById("single-form");
         const submitBtn = document.getElementById("single-submit");
+        const trainForm = document.getElementById("train-form");
+        const trainBtn = document.getElementById("train-submit");
+        const trainResultBox = document.getElementById("train-result");
+
+        trainForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            trainBtn.disabled = true;
+            trainBtn.textContent = "Training Running...";
+            trainResultBox.className = "result-box visible";
+            trainResultBox.textContent = "Running full training pipeline (this may take 30-60 seconds)...";
+
+            try {
+                const response = await fetch("/train", { method: "POST" });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.detail || "Training failed");
+                }
+                trainResultBox.className = "result-box visible legit";
+                trainResultBox.textContent =
+                    `${data.status} | Train F1: ${data.train_f1_score.toFixed(4)} | ` +
+                    `Test F1: ${data.test_f1_score.toFixed(4)} | ` +
+                    `Precision: ${data.test_precision_score.toFixed(4)} | ` +
+                    `Recall: ${data.test_recall_score.toFixed(4)}`;
+            } catch (err) {
+                trainResultBox.className = "result-box visible phish";
+                trainResultBox.textContent = `Training Error: ${err.message}`;
+            } finally {
+                trainBtn.disabled = false;
+                trainBtn.textContent = "Train Model Pipeline";
+            }
+        });
 
         payloadInput.value = JSON.stringify(LEGIT_SAMPLE, null, 2);
 

@@ -12,6 +12,7 @@ class trainigPipelineConfig:
         self.pipeline_name=Training_pipeline.PIPELINE_NAME
         self.artifact_name=Training_pipeline.ARTIFACT_DIR
         self.artifact_dir=os.path.join(self.artifact_name,timestamp)
+        self.model_dir=os.path.join("final_model")
         self.timestamp: str = timestamp
 
 class DataIngestonConfig:
