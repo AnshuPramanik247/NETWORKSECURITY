@@ -1,0 +1,29 @@
+# Environments & secrets
+venv/
+.env
+*.env
+
+# Version control & CI/editor
+.git/
+.github/
+.vscode/
+.idea/
+pyrightconfig.json
+
+# Python caches & build outputs
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+*.egg
+
+# Runtime logs, artifacts, MLflow & notebooks
+logs/
+Artifacts/
+mlruns/
+mlflow.db
+prediction_output/
+notebooks/
+saved_models/
