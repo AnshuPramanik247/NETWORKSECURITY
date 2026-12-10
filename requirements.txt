@@ -1,11 +1,11 @@
 python-dotenv
 pandas
-numpy
+numpy==2.5.5
 pymongo
 certifi
-scikit-learn
+scikit-learn==1.9.1
 pyyaml
-scipy
+scipy==1.18.1
 mlflow
 fastapi
 uvicorn
